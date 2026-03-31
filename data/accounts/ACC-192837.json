@@ -1,0 +1,28 @@
+{
+  "account_id": "ACC-192837",
+  "account_holder": "Taylor Chen",
+  "account_type": "checking",
+  "opened_date": "2015-03-20",
+  "account_age_days": 4028,
+  "credit_score": 801,
+  "fraud_history": [],
+  "chargeback_history": [
+    {
+      "date": "2025-11-12",
+      "merchant": "Online Electronics Store",
+      "amount_usd": 1200.00,
+      "resolution": "approved"
+    }
+  ],
+  "last_password_change": "2026-01-10T09:00:00Z",
+  "last_email_change": null,
+  "last_address_change": null,
+  "known_devices": ["DEV-KNOWN-1a2b3c", "DEV-KNOWN-5f6g7h"],
+  "avg_transaction_amount_30d": 320.00,
+  "avg_daily_spend_90d": 480.00,
+  "typical_merchants": ["Whole Foods", "United Airlines", "Apple Store", "Nordstrom"],
+  "typical_geographies": ["New York, NY", "Boston, MA", "Chicago, IL"],
+  "typical_channels": ["online", "in-person"],
+  "balance_usd": 42500.00,
+  "monthly_income_estimate": 18000.00
+}

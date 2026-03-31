@@ -1,0 +1,21 @@
+{
+  "account_id": "ACC-847291",
+  "account_holder": "Jordan Martinez",
+  "account_type": "checking",
+  "opened_date": "2019-06-15",
+  "account_age_days": 2480,
+  "credit_score": 742,
+  "fraud_history": [],
+  "chargeback_history": [],
+  "last_password_change": "2026-03-30T01:15:00Z",
+  "last_email_change": "2026-03-30T01:20:00Z",
+  "last_address_change": null,
+  "known_devices": ["DEV-KNOWN-4a8b1c", "DEV-KNOWN-7e3d9f"],
+  "avg_transaction_amount_30d": 127.50,
+  "avg_daily_spend_90d": 245.00,
+  "typical_merchants": ["Whole Foods", "Shell Gas", "Amazon", "Netflix", "Spotify"],
+  "typical_geographies": ["Austin, TX", "San Antonio, TX"],
+  "typical_channels": ["in-person", "online"],
+  "balance_usd": 8420.00,
+  "monthly_income_estimate": 6500.00
+}

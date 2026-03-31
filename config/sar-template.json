@@ -1,0 +1,67 @@
+{
+  "sar_format": "FinCEN BSA E-Filing System — SAR Form (FinCEN 111)",
+  "version": "2.0",
+  "filing_institution": {
+    "institution_name": "{{INSTITUTION_NAME}}",
+    "ein": "{{INSTITUTION_EIN}}",
+    "primary_federal_regulator": "{{REGULATOR}}",
+    "contact_name": "{{BSA_OFFICER_NAME}}",
+    "contact_phone": "{{BSA_OFFICER_PHONE}}",
+    "contact_email": "{{BSA_OFFICER_EMAIL}}"
+  },
+  "required_fields": {
+    "part_i_subject_information": {
+      "subject_type": "individual | entity | unknown",
+      "last_name_or_entity_name": "string",
+      "first_name": "string (if individual)",
+      "dob": "YYYY-MM-DD (if individual)",
+      "address": "string",
+      "city": "string",
+      "state": "string",
+      "zip": "string",
+      "country": "string",
+      "phone": "string",
+      "id_type": "SSN | EIN | passport | drivers_license | other",
+      "id_number": "string",
+      "relationship_to_institution": "customer | non-customer | employee | director | agent | other"
+    },
+    "part_ii_suspicious_activity": {
+      "date_of_suspicious_activity": "YYYY-MM-DD",
+      "date_range_from": "YYYY-MM-DD",
+      "date_range_to": "YYYY-MM-DD",
+      "amount_involved": "number (USD)",
+      "cumulative_amount": "number (USD)",
+      "activity_type_codes": [
+        "See FinCEN activity type codes below — select all that apply"
+      ],
+      "account_numbers_affected": ["array of account numbers"],
+      "location_of_activity": "branch | online | ATM | mobile | other"
+    },
+    "part_iii_financial_institution": {
+      "accounts_involved": ["account_number"],
+      "account_types": ["checking | savings | brokerage | loan | other"],
+      "activity_location": "string"
+    },
+    "part_iv_narrative": {
+      "description": "300-1000 word factual narrative of the suspicious activity. Must include: WHO was involved, WHAT happened, WHEN it occurred, WHERE it occurred, WHY it is suspicious, HOW it was conducted. Use plain language per FinCEN guidance. No speculation.",
+      "narrative_text": "{{SAR_NARRATIVE}}"
+    },
+    "law_enforcement_contact": {
+      "agency_name": "string or null",
+      "case_number": "string or null",
+      "contact_name": "string or null",
+      "contact_phone": "string or null"
+    }
+  },
+  "activity_type_codes": {
+    "BSA_structuring": "Customer is breaking up transactions to avoid $10,000 CTR reporting",
+    "check_fraud": "Counterfeit or altered checks",
+    "credit_card_fraud": "Fraudulent credit/debit card transactions",
+    "identity_theft": "Using another person's identity to conduct transactions",
+    "money_laundering": "Attempting to disguise criminal proceeds",
+    "mortgage_loan_fraud": "Fraudulent mortgage or loan applications",
+    "wire_transfer_fraud": "Fraudulent wire transfer instructions",
+    "cyber_event": "Unauthorized access, data breach, or cyber intrusion",
+    "other": "Suspicious activity not covered by above codes"
+  }
+}

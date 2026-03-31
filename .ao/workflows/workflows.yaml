@@ -1,0 +1,75 @@
+default_workflow_ref: full-investigation
+
+workflows:
+  # Primary workflow: full end-to-end fraud detection and response
+  - id: full-investigation
+    name: "Full Fraud Detection & Response Pipeline"
+    description: >
+      Complete fraud detection lifecycle — transaction ingestion, anomaly scanning, risk scoring,
+      account freezing, deep investigation, final adjudication, resolution, SAR filing, rule updates,
+      and compliance reporting. Routes automatically based on risk scores and investigation verdicts.
+    phases:
+      - ingest-transactions
+      - scan-anomalies
+      - score-risk:
+          on_verdict:
+            clear:
+              target: generate-resolution
+          # critical and elevated fall through to freeze-accounts
+      - freeze-accounts
+      - investigate-transactions:
+          on_verdict:
+            false-positive:
+              target: generate-resolution
+            needs-escalation:
+              target: investigate-transactions
+          max_rework_attempts: 2
+      - adjudicate-case:
+          on_verdict:
+            rework:
+              target: investigate-transactions
+          max_rework_attempts: 3
+      - execute-resolution
+      - generate-resolution
+      - file-sar:
+          on_verdict:
+            rework:
+              target: generate-resolution
+          max_rework_attempts: 2
+      - update-rules
+      - generate-compliance-report
+    post_success:
+      merge:
+        strategy: squash
+        target_branch: main
+        create_pr: true
+        auto_merge: true
+        cleanup_worktree: true
+
+  # Lightweight monitoring workflow — scan and score, no deep investigation
+  - id: batch-monitoring
+    name: "Batch Transaction Monitoring"
+    description: >
+      Lightweight monitoring workflow for continuous transaction scanning. Ingests batches,
+      applies detection rules, scores anomalies. Produces risk scores for triage.
+      Does not trigger investigation — use full-investigation for high-risk cases.
+    phases:
+      - ingest-transactions
+      - scan-anomalies
+      - score-risk
+
+  # Standalone SAR filing for externally investigated cases
+  - id: sar-filing
+    name: "SAR Filing Workflow"
+    description: >
+      Standalone SAR generation for cases where fraud investigation was completed externally
+      (e.g., manual investigation, law enforcement referral). Generates resolution summary,
+      files SAR, and produces compliance report.
+    phases:
+      - generate-resolution
+      - file-sar:
+          on_verdict:
+            rework:
+              target: generate-resolution
+          max_rework_attempts: 2
+      - generate-compliance-report

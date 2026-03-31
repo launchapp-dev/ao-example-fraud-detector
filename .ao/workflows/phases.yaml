@@ -1,0 +1,291 @@
+phases:
+
+  # Phase 1: Ingest and normalize raw transaction batch
+  ingest-transactions:
+    mode: command
+    command:
+      program: bash
+      args: ["-c", "scripts/ingest-transactions.sh"]
+      cwd_mode: project_root
+      timeout_secs: 60
+
+  # Phase 2: Scan normalized transactions for anomalies
+  scan-anomalies:
+    mode: agent
+    agent: transaction-monitor
+    directive: |
+      Scan the normalized transaction batch at data/transactions/normalized/batch.json for anomalies.
+
+      Apply all detection rules from config/detection-rules.json:
+      - Velocity rules (transaction frequency, amount thresholds)
+      - Geographic anomaly rules (impossible travel, sanctioned regions)
+      - Merchant category risk tiers
+      - Amount deviation rules (vs account baseline)
+      - Known fraud pattern signatures from config/known-patterns.json
+
+      For each flagged transaction, document which rules triggered and assign initial_risk_tags.
+      Write all flagged transactions to data/flagged/anomalies.json.
+
+      If no transactions are flagged, write an empty array to data/flagged/anomalies.json
+      and note that the batch is clean.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  # Phase 3: Score risk — decision routes to investigation or auto-clear
+  score-risk:
+    mode: agent
+    agent: anomaly-scorer
+    directive: |
+      Score all flagged transactions from data/flagged/anomalies.json using the multi-factor risk model.
+      Weights are defined in config/risk-weights.json — use those exact weights.
+
+      Consult data/accounts/ for account baseline data and data/device-intel/ for device/IP intelligence.
+
+      Write composite risk scores to data/scored/risk-scores.json with full score breakdowns.
+
+      After scoring all transactions, issue your decision verdict:
+      - "critical" if ANY transaction scores 90+ (immediate investigation required)
+      - "elevated" if highest score is 60-89 (standard investigation)
+      - "clear" if ALL transactions score below 60 (auto-resolve as false positives)
+
+      Include in your decision:
+        - verdict: critical | elevated | clear
+        - reasoning: brief summary of score distribution and highest-risk transactions
+        - high_risk_count: transactions scored 70+
+        - medium_risk_count: transactions scored 50-69
+        - low_risk_count: transactions scored below 50
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, reasoning, high_risk_count, medium_risk_count, low_risk_count]
+
+  # Phase 4: Freeze accounts for critical-risk transactions
+  freeze-accounts:
+    mode: command
+    command:
+      program: bash
+      args: ["-c", "scripts/freeze-accounts.sh"]
+      cwd_mode: project_root
+      timeout_secs: 30
+
+  # Phase 5: Deep investigation of scored transactions
+  investigate-transactions:
+    mode: agent
+    agent: fraud-investigator
+    directive: |
+      Conduct a thorough investigation of all high-risk transactions in data/scored/risk-scores.json
+      (focus on transactions scored 60+; include lower-scored transactions if freeze-accounts was run).
+
+      Perform the full investigation methodology:
+      1. Review full account history from data/accounts/ for each account involved
+      2. Analyze the transaction chain (preceding and following transactions)
+      3. Cross-reference with known fraud patterns in config/known-patterns.json
+      4. Examine device and IP evidence from data/device-intel/
+      5. Compare behavior against peer group profiles
+
+      Document all evidence with confidence levels in data/investigations/report.json.
+
+      Issue your decision verdict:
+      - "confirmed-fraud": clear, strong evidence (confidence >= 75)
+      - "likely-fraud": probable fraud but below 75% confidence
+      - "false-positive": transaction is legitimate; explain what triggered the detection
+      - "needs-escalation": complex case requiring external data or senior review (specify what's needed)
+
+      Include:
+        - verdict: confirmed-fraud | likely-fraud | false-positive | needs-escalation
+        - reasoning: key evidence driving your verdict
+        - evidence_summary: top 3 pieces of evidence with confidence levels
+        - confidence_score: 0-100
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, reasoning, evidence_summary, confidence_score]
+    retry_policy:
+      max_attempts: 3
+      on_failure: fail
+
+  # Phase 6: Final adjudication by senior resolver
+  adjudicate-case:
+    mode: agent
+    agent: case-resolver
+    directive: |
+      Review the complete investigation report at data/investigations/report.json and make the final
+      fraud determination. This is a binding legal/regulatory decision — apply rigorous judgment.
+
+      Key decision factors:
+      1. Evidence strength: Require confidence_score >= 75 for confirmed-fraud. Below 75, issue rework.
+      2. Distinguish ATO (customer is victim) from friendly fraud (customer is perpetrator).
+      3. Assess SAR requirement: Is the amount > $5,000 with confirmed fraud indicators?
+      4. Define the complete action plan: what happens to the account, transactions, and the customer.
+
+      Write your adjudication to data/adjudications/decision.json.
+
+      Issue your verdict:
+      - "confirmed-fraud": proceed with enforcement (freeze, reverse, SAR if required)
+      - "false-positive": unfreeze account, restore normal status, document why
+      - "rework": investigation is insufficient — specify exactly what's missing
+
+      Include:
+        - verdict: confirmed-fraud | false-positive | rework
+        - fraud_type: ato | friendly-fraud | third-party-fraud | synthetic-identity | null
+        - action_plan: specific ordered list of actions
+        - sar_required: true | false
+        - amount_at_risk: dollar amount
+        - reasoning: thorough justification covering evidence, regulatory basis, customer impact
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, reasoning, action_plan, sar_required, amount_at_risk]
+
+  # Phase 7: Execute resolution actions (block, unfreeze, reverse transactions)
+  execute-resolution:
+    mode: command
+    command:
+      program: bash
+      args: ["-c", "scripts/execute-resolution.sh"]
+      cwd_mode: project_root
+      timeout_secs: 60
+
+  # Phase 8: Generate case resolution summary
+  generate-resolution:
+    mode: agent
+    agent: compliance-reporter
+    directive: |
+      Generate a comprehensive case resolution summary for all resolved cases in this batch.
+      This summary serves as the permanent case record.
+
+      Read:
+        - data/adjudications/decision.json (if adjudication occurred)
+        - data/scored/risk-scores.json
+        - data/investigations/report.json (if investigation occurred)
+        - data/flagged/anomalies.json
+
+      For cases that were auto-cleared (score-risk verdict: clear), document:
+        - Why they were flagged initially
+        - Why they scored below investigation threshold
+        - Recommendations to reduce false-positive rate
+
+      For investigated cases, document:
+        - Complete timeline from detection to resolution
+        - All evidence reviewed with confidence levels
+        - Decision rationale
+        - Actions taken
+        - Lessons learned / recommended pattern updates
+
+      Write to: data/resolutions/summary.json
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  # Phase 9: File SAR with FinCEN if required
+  file-sar:
+    mode: agent
+    agent: compliance-reporter
+    directive: |
+      Review data/adjudications/decision.json to determine if SAR filing is required (sar_required: true).
+
+      If SAR is required:
+        1. Read config/sar-template.json for the required field structure
+        2. Read templates/sar-narrative.md for narrative guidance
+        3. Read data/resolutions/summary.json for case details
+        4. Read data/accounts/ for subject information
+        5. Generate a complete, FinCEN-compliant SAR to output/sars/SAR-<case-id>.json
+
+        The SAR narrative must be 300-1000 words, factual, and follow FinCEN plain-language guidance.
+        Include all required activity type codes, subject info, and transaction details.
+
+      If SAR is NOT required (amount below threshold or false positive):
+        Document why SAR is not required in output/sars/SAR-<case-id>-not-required.json.
+
+      Issue your verdict:
+        - "filed": SAR generated, validated against template, written to output/sars/
+        - "not-required": case does not meet SAR threshold — document why
+        - "rework": SAR is incomplete — specify which fields are missing and why
+
+      Include:
+        - verdict: filed | not-required | rework
+        - reasoning: explanation of SAR decision
+        - sar_reference: SAR-<case-id> filename or null
+    capabilities:
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, reasoning, sar_reference]
+
+  # Phase 10: Update detection rules based on findings
+  update-rules:
+    mode: agent
+    agent: fraud-investigator
+    directive: |
+      Based on the investigation findings in data/investigations/report.json and adjudication in
+      data/adjudications/decision.json, update the detection rule set.
+
+      Updates to consider:
+      1. New fraud patterns: If a new scheme was identified, add it to config/known-patterns.json
+         with: pattern_id, description, indicators (array), confidence_threshold, example_case_id
+      2. Rule tuning: If false-positive rate was high, adjust thresholds in config/detection-rules.json
+         (e.g., raise velocity threshold if too many legitimate transactions are being flagged)
+      3. Weight recalibration: If a particular risk factor was highly predictive, note it in
+         config/risk-weights.json as a recommended_adjustment with justification
+      4. New geographic/merchant rules: Add any newly identified high-risk regions or merchant patterns
+
+      Write a rule change log to data/audit/rule-updates.json with:
+        - change_id, timestamp, type (new-pattern|threshold-change|weight-adjustment)
+        - before/after values
+        - justification based on case evidence
+        - case_id reference
+
+      If no rule updates are warranted (e.g., rules performed well), document that finding.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+      requires_commit: true
+
+  # Phase 11: Final compliance report
+  generate-compliance-report:
+    mode: agent
+    agent: compliance-reporter
+    directive: |
+      Generate the final compliance report for this detection batch.
+
+      Read all case artifacts:
+        - data/transactions/normalized/batch.json (total transactions processed)
+        - data/flagged/anomalies.json (flagged count)
+        - data/scored/risk-scores.json (score distribution)
+        - data/investigations/report.json (investigation details, if applicable)
+        - data/adjudications/decision.json (adjudication outcomes, if applicable)
+        - data/resolutions/summary.json (resolution summaries)
+        - data/audit/rule-updates.json (rule changes made)
+        - output/sars/ (SARs filed, count)
+
+      Report structure (write to output/reports/compliance-report.md):
+      # Fraud Detection Compliance Report
+      ## Batch Statistics
+        - Total transactions processed
+        - Flagged by monitoring (count + %)
+        - Escalated to investigation (count + %)
+        - Confirmed fraud / False positives / Unresolved
+      ## Financial Impact
+        - Total amount at risk detected
+        - Amount recovered/reversed
+        - Losses confirmed
+      ## Regulatory Actions
+        - SARs filed (list with reference numbers)
+        - Accounts blocked/frozen
+        - Law enforcement referrals
+      ## Detection Performance
+        - False positive rate
+        - Rule effectiveness analysis
+        - Model performance notes
+      ## Rule Updates
+        - Changes made to detection rules
+        - Expected impact on future detection
+      ## Recommendations
+        - Top 3 process improvement recommendations
+
+      The report must be professional, precise, and suitable for regulatory review.
+    capabilities:
+      writes_files: true

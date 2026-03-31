@@ -1,0 +1,85 @@
+{
+  "version": "1.4.0",
+  "last_updated": "2026-03-30",
+  "patterns": [
+    {
+      "pattern_id": "PAT-001",
+      "name": "Account Takeover — Credential Stuffing",
+      "description": "Automated login attempts using leaked credentials, followed by rapid high-value purchases",
+      "fraud_type": "ato",
+      "confidence_threshold": 70,
+      "indicators": [
+        "New device fingerprint not seen on account in 90 days",
+        "Login from new IP or VPN/TOR",
+        "Password/email change within 24 hours before transaction",
+        "Shipping address changed before purchase",
+        "Multiple failed login attempts before successful login",
+        "High-value transaction within 2 hours of account access change"
+      ],
+      "example_case_id": "CASE-2025-0441"
+    },
+    {
+      "pattern_id": "PAT-002",
+      "name": "Card Testing",
+      "description": "Small transactions to verify stolen card numbers before larger fraud",
+      "fraud_type": "third-party-fraud",
+      "confidence_threshold": 65,
+      "indicators": [
+        "Multiple transactions under $5 within 1 hour",
+        "Transactions to digital goods merchants (no physical delivery)",
+        "Multiple declined transactions followed by approved transaction",
+        "IP address associated with known fraud proxy",
+        "Transactions spread across 3+ merchants quickly"
+      ],
+      "example_case_id": "CASE-2025-0387"
+    },
+    {
+      "pattern_id": "PAT-003",
+      "name": "Friendly Fraud — Chargeback Abuse",
+      "description": "Legitimate cardholder makes purchase then disputes as fraudulent",
+      "fraud_type": "friendly-fraud",
+      "confidence_threshold": 60,
+      "indicators": [
+        "Account has 2+ prior chargebacks in 12 months",
+        "Transaction matches account holder's normal spending profile",
+        "No device or location anomaly",
+        "Dispute filed within 3 days of transaction",
+        "High-value digital goods (harder to prove delivery)",
+        "Account holder has history of disputing transactions from same merchant category"
+      ],
+      "example_case_id": "CASE-2025-0519"
+    },
+    {
+      "pattern_id": "PAT-004",
+      "name": "Synthetic Identity Fraud",
+      "description": "Fabricated identity (real SSN + fake personal info) used to build credit then bust out",
+      "fraud_type": "synthetic-identity",
+      "confidence_threshold": 75,
+      "indicators": [
+        "Account age less than 6 months with credit limit increase requests",
+        "Slow initial build-up of small on-time payments",
+        "Sudden maxing out of all credit products simultaneously",
+        "Address mismatch between application and usage",
+        "SSN was recently associated with a different name/DOB",
+        "Multiple accounts sharing same device fingerprint"
+      ],
+      "example_case_id": "CASE-2025-0612"
+    },
+    {
+      "pattern_id": "PAT-005",
+      "name": "Money Mule — Layering",
+      "description": "Account used to receive and rapidly forward fraudulent funds",
+      "fraud_type": "third-party-fraud",
+      "confidence_threshold": 70,
+      "indicators": [
+        "Large inbound wire/ACH followed by immediate outbound transfers",
+        "Funds forwarded to cryptocurrency exchange or international wire",
+        "Account holder recently communicated with known mule recruiters",
+        "Incoming funds from accounts flagged for fraud",
+        "Balance near zero before and after transactions",
+        "Multiple peer-to-peer transfers in same session"
+      ],
+      "example_case_id": "CASE-2025-0701"
+    }
+  ]
+}

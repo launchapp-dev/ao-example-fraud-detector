@@ -1,0 +1,50 @@
+{
+  "version": "1.2.0",
+  "last_updated": "2026-03-30",
+  "model_description": "Multi-factor composite risk scoring model. All weights sum to 1.0.",
+  "factors": {
+    "amount_vs_baseline": {
+      "weight": 0.25,
+      "description": "Transaction amount deviation from account's 30-day average",
+      "scoring_logic": "Score = min(100, (transaction_amount / avg_amount) * 20). E.g., 5x average = 100 points.",
+      "data_source": "data/accounts/{account_id}/history.json"
+    },
+    "geographic_risk": {
+      "weight": 0.20,
+      "description": "Geographic anomaly including impossible travel and sanctioned regions",
+      "scoring_logic": "Impossible travel = 100, sanctioned country = 90, high-risk country first use = 50, normal = 0.",
+      "data_source": "data/transactions/normalized/batch.json (lat/lon fields), config/detection-rules.json"
+    },
+    "transaction_velocity": {
+      "weight": 0.20,
+      "description": "Frequency deviation from account's normal transaction rate",
+      "scoring_logic": "Score = min(100, (current_rate / baseline_rate) * 25). 4x velocity = 100 points.",
+      "data_source": "data/accounts/{account_id}/history.json"
+    },
+    "merchant_category_risk": {
+      "weight": 0.15,
+      "description": "Risk tier of merchant category code (MCC)",
+      "scoring_logic": "Tier 1 (critical) = 100, Tier 2 (high) = 60, Tier 3 (medium) = 30, Tier 4 (low) = 0.",
+      "data_source": "config/detection-rules.json merchant_risk_tiers"
+    },
+    "device_ip_anomaly": {
+      "weight": 0.10,
+      "description": "Device fingerprint and IP address anomaly signals",
+      "scoring_logic": "TOR exit = 100, VPN = 70, new device on account = 50, known device = 0.",
+      "data_source": "data/device-intel/{account_id}.json"
+    },
+    "account_age_history": {
+      "weight": 0.10,
+      "description": "Account tenure and fraud/chargeback history",
+      "scoring_logic": "Prior fraud = 80, 2+ chargebacks = 60, new account (<90 days) = 40, good standing = 0.",
+      "data_source": "data/accounts/{account_id}/profile.json"
+    }
+  },
+  "risk_tiers": {
+    "critical": { "min_score": 90, "max_score": 100, "action": "freeze", "investigation": "immediate" },
+    "high":     { "min_score": 70, "max_score": 89,  "action": "freeze", "investigation": "standard" },
+    "medium":   { "min_score": 50, "max_score": 69,  "action": "monitor", "investigation": "standard" },
+    "low":      { "min_score": 0,  "max_score": 49,  "action": "clear",   "investigation": "none" }
+  },
+  "recommended_adjustments": []
+}

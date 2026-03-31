@@ -1,0 +1,33 @@
+{
+  "account_id": "ACC-847291",
+  "last_updated": "2026-03-30T03:52:00Z",
+  "sessions": [
+    {
+      "device_id": "DEV-NEW-9f3a1b",
+      "first_seen_on_account": "2026-03-30T03:45:00Z",
+      "ip_address": "185.220.101.47",
+      "ip_classification": "TOR_EXIT_NODE",
+      "ip_country": "DE",
+      "ip_city": "Frankfurt",
+      "vpn_detected": false,
+      "tor_detected": true,
+      "device_type": "desktop",
+      "os": "Windows 10",
+      "browser": "Firefox 124",
+      "device_fingerprint_reuse": {
+        "other_accounts": ["ACC-551234", "ACC-771902"],
+        "note": "This device fingerprint has been seen on 2 other accounts in the past 7 days"
+      },
+      "risk_flags": ["TOR_EXIT_NODE", "NEW_DEVICE", "DEVICE_SHARED_ACROSS_ACCOUNTS"]
+    }
+  ],
+  "known_devices": [
+    {
+      "device_id": "DEV-KNOWN-4a8b1c",
+      "last_seen": "2026-03-29T18:30:00Z",
+      "ip_country": "US",
+      "ip_city": "Austin",
+      "risk_flags": []
+    }
+  ]
+}

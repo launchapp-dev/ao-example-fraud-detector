@@ -1,0 +1,12 @@
+schedules:
+  # Continuous transaction monitoring — scan incoming batches every 15 minutes
+  - id: continuous-monitoring
+    cron: "*/15 * * * *"
+    workflow_ref: batch-monitoring
+    enabled: true
+
+  # Daily full investigation run — process all high-risk cases flagged overnight
+  - id: daily-investigation
+    cron: "0 6 * * *"
+    workflow_ref: full-investigation
+    enabled: true

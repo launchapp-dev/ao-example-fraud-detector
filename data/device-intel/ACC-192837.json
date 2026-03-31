@@ -1,0 +1,52 @@
+{
+  "account_id": "ACC-192837",
+  "last_updated": "2026-03-30T16:10:00Z",
+  "sessions": [
+    {
+      "device_id": "DEV-NEW-7b2f9a",
+      "first_seen_on_account": "2026-03-30T14:20:00Z",
+      "ip_address": "91.108.56.200",
+      "ip_classification": "RESIDENTIAL",
+      "ip_country": "RU",
+      "ip_city": "Moscow",
+      "vpn_detected": false,
+      "tor_detected": false,
+      "device_type": "mobile",
+      "os": "Android 14",
+      "browser": "Chrome Mobile 124",
+      "device_fingerprint_reuse": {
+        "other_accounts": [],
+        "note": "No shared device fingerprint with other accounts"
+      },
+      "risk_flags": ["NEW_DEVICE", "HIGH_RISK_COUNTRY_IP"]
+    },
+    {
+      "device_id": "DEV-KNOWN-1a2b3c",
+      "first_seen_on_account": "2019-08-15",
+      "ip_address": "192.168.1.1",
+      "ip_classification": "PRIVATE",
+      "ip_country": "US",
+      "ip_city": "New York",
+      "vpn_detected": false,
+      "tor_detected": false,
+      "device_type": "mobile",
+      "os": "iOS 17",
+      "browser": "Safari",
+      "risk_flags": []
+    }
+  ],
+  "known_devices": [
+    {
+      "device_id": "DEV-KNOWN-1a2b3c",
+      "last_seen": "2026-03-30T16:05:00Z",
+      "ip_country": "US",
+      "risk_flags": []
+    },
+    {
+      "device_id": "DEV-KNOWN-5f6g7h",
+      "last_seen": "2026-03-28T11:00:00Z",
+      "ip_country": "US",
+      "risk_flags": []
+    }
+  ]
+}
